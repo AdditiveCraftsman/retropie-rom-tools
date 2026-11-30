@@ -2,7 +2,8 @@
 
 Small Node.js tools for checking a RetroPie ROM and BIOS collection against the public
 [libretro-database](https://github.com/libretro/libretro-database) lists, so you know which files are
-good, which are damaged, and which games are still missing.
+good, which are damaged, and which games are still missing, plus a read-only report that picks one
+copy of each game (one game, one ROM).
 
 No ROMs or BIOS files are included or downloaded. The tools only read your files and fetch the
 public DAT lists (checksums and names). Requires Node.js 18 or newer and nothing else (no npm install).
@@ -61,6 +62,36 @@ It is written for one person's folder layout (staging folders under `~/Downloads
 ```
 node missing-all.js
 ```
+
+## rom-1g1r.js
+
+Read-only "one game, one ROM" report for a folder of No-Intro-named files. It groups files that are the
+same game (same title, different region or revision) and picks one to keep. It never moves, copies or
+deletes anything: it only writes `keep.csv`, `drop.csv` and `summary.txt`, and you decide what to do
+with the drop list.
+
+```
+node rom-1g1r.js --src <folder> --out <report folder> [--ext .zip | --ext .z64,.v64]
+```
+
+How it chooses, in order:
+1. Retail over prerelease (Beta, Proto, Demo, Sample, Kiosk, Promo), and prerelease over
+   Virtual Console / Unl / Aftermarket / Pirate / collection releases.
+2. A copy with English (or no language tag) over one without English.
+3. Region: USA, then World, then Europe, then Japan, then other regions.
+4. The newest revision or version.
+5. For N64, `.z64` over `.n64` over `.v64`.
+
+Notes:
+- The libretro No-Intro DATs carry no parent/clone data, so grouping is by name. A tag the script does
+  not recognise (for example `(Racing)`) counts as part of the game's identity, so a few true duplicates
+  are kept rather than two different games being merged.
+- The same game released under two licenses (for example NES Tengen versus licensed) has the same name
+  apart from the tag, so it is treated as one game.
+- It does not remove cheat or hardware cartridges, adjustment programs or kiosk ROMs; filter those by
+  name yourself. Run it on files you have already verified with `rom-verify.js`.
+- Works on names only, so it also runs on a folder of empty placeholder files made from a `ls` listing.
+- `--ext` defaults to `.zip`; pass every extension you want grouped (for example `.z64,.v64`).
 
 ## Background
 
